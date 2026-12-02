@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Éco 10 min">
+<meta name="theme-color" content="#0b1433">
+<title>Éco en 10 min</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: complice, rapide, studieux — une appli de poche, pas un manuel
+   IDEA: une carte météo de l'économie : 20 cases qui se colorent du froid au chaud à mesure qu'on avance
+   PICTURE: la bande de progression + la carte « Aujourd'hui », l'outil est l'image
+   COLOUR and TYPE: fond marine #0b1433, échelle bleu→turquoise→jaune→rouge ; Red Hat Display 800 + Red Hat Text
+   LAYOUT: une colonne mobile, 720px max ; accueil → fiche → quiz → score */
+:root{color-scheme:dark;--bg:#0b1433;--card:#141f4d;--line:#25326c;--ink:#eef1fb;--mut:#a7b1d8;--b:#3b4fd8;--t:#4fc1c6;--y:#f7e463;--r:#e8452c}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) max(5vw,16px) calc(env(safe-area-inset-bottom) + 48px)}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,8vw,46px)}
+h2{font-size:clamp(26px,6vw,36px)}
+h3{font-size:20px}
+p{margin:8px 0}
+.mut{color:var(--mut)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.stat{display:flex;gap:22px}
+.stat b{display:block;font:800 26px/1.1 "Red Hat Display",sans-serif}
+.stat span{font-size:13px;color:var(--mut)}
+.strip{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px;margin:24px 0 6px}
+.strip i{height:30px;border-radius:4px;background:var(--line)}
+.strip i.cur{outline:2px solid var(--y);outline-offset:2px}
+.legend{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.today{margin-top:26px;padding:clamp(20px,5vw,30px);border-radius:18px;background:linear-gradient(155deg,#1d2c72,#141f4d 65%);border:1px solid var(--line)}
+.kick{font-size:14px;font-weight:700;color:var(--y);margin-bottom:8px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;border:0;background:var(--y);color:#0b1433;font:700 16px "Red Hat Text",sans-serif;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,.opt:focus-visible,.row:focus-visible,.back:focus-visible{outline:3px solid var(--t);outline-offset:2px}
+.week{margin-top:32px}
+.week h3{margin-bottom:6px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:16px/1.3 "Red Hat Text",sans-serif;text-align:left;cursor:pointer}
+.row .n{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font:800 14px "Red Hat Display",sans-serif;background:var(--line);color:var(--ink)}
+.row .s{margin-left:auto;font-size:14px;color:var(--mut);white-space:nowrap}
+.row.rev .n{background:transparent;border:1px dashed var(--mut)}
+.row:disabled{cursor:default;opacity:.5}
+.back{background:none;border:0;color:var(--mut);font:600 15px "Red Hat Text",sans-serif;min-height:44px;padding:0;cursor:pointer}
+ul.fiche{padding:0;margin:18px 0 24px;list-style:none}
+ul.fiche li{padding:13px 0 13px 20px;border-bottom:1px solid var(--line);position:relative}
+ul.fiche li::before{content:"";position:absolute;left:2px;top:22px;width:8px;height:8px;border-radius:50%;background:var(--t)}
+ul.fiche b{color:#fff}
+.dots{display:flex;gap:5px;margin:16px 0 18px}
+.dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.dots i.ok{background:var(--t)}.dots i.ko{background:var(--r)}.dots i.now{background:var(--y)}
+.q{font:700 clamp(20px,5vw,25px)/1.3 "Red Hat Display",sans-serif;margin:4px 0 18px;text-wrap:pretty}
+.opt{display:block;width:100%;min-height:54px;margin:0 0 10px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:16px/1.4 "Red Hat Text",sans-serif;text-align:left;cursor:pointer}
+.opt.ok{border-color:var(--t);background:#11414c}
+.opt.ko{border-color:var(--r);background:#4b1b26}
+.opt:disabled{cursor:default}
+.exp{margin:6px 0 20px;padding:16px 18px;border-radius:12px;background:#101a44}
+.exp b{display:block;margin-bottom:4px;font-family:"Red Hat Display",sans-serif}
+.big{font:800 clamp(72px,20vw,110px)/1 "Red Hat Display",sans-serif;color:var(--y);margin:14px 0 4px}
+.miss{margin:22px 0;padding:0;list-style:none}
+.miss li{padding:12px 0;border-bottom:1px solid var(--line)}
+.miss em{display:block;font-style:normal;color:var(--t);margin-top:2px}
+.foot{margin-top:44px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut)}
+.reset{background:none;border:0;color:var(--mut);text-decoration:underline;font:13px "Red Hat Text",sans-serif;min-height:44px;cursor:pointer;padding:0}
+.reset.warn{color:var(--r)}
+@media (prefers-reduced-motion:no-preference){.view{animation:in .28s ease}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body>
+<main class="wrap"><div id="app"><h1>Éco en 10 min</h1><p class="mut">Chargement…</p></div></main>
+<script>
+{
+const WEEKS=["Les bases macro","L’argent et la finance","L’État et la protection sociale","Le système global"];
+const L=[
+{t:"L’inflation",w:1,f:[
+"<b>Définition</b> : hausse <i>générale et durable</i> des prix. Chaque euro achète moins : le <b>pouvoir d’achat</b> de la monnaie baisse.",
+"<b>Mesure</b> : l’IPC (indice des prix à la consommation) de l’INSEE, calculé sur un panier de biens et services.",
+"<b>3 causes</b> : par la demande (on veut acheter plus que ce qui est produit), par les coûts (énergie, matières, salaires répercutés), monétaire (trop de monnaie par rapport à la production).",
+"<b>La BCE</b> vise ~2 % par an. Outil : les taux directeurs. Taux ↑ → crédit cher → demande ↓ → prix qui ralentissent.",
+"<b>Taux réel = taux nominal − inflation</b>.",
+"<b>Gagnants / perdants</b> : les emprunteurs à taux fixe gagnent, les épargnants mal rémunérés perdent.",
+"<b>Déflation</b> : baisse générale et durable des prix. On reporte les achats, les dettes pèsent plus lourd, l’activité chute : spirale."],
+q:[
+["Qu’est-ce que l’inflation ?",["Une hausse générale et durable du niveau des prix","La hausse du prix d’un produit précis, comme l’essence","Une hausse des salaires","Une augmentation de la production"],0,"Elle concerne l’ensemble des prix, sur la durée. L’essence seule qui grimpe un mois, ce n’est pas de l’inflation au sens strict."],
+["Ton livret rapporte 3 % et l’inflation est à 5 %. Rendement réel ?",["−2 %","+8 %","+3 %","0 %"],0,"3 − 5 = −2 %. Ton épargne grossit en euros mais perd du pouvoir d’achat."],
+["L’inflation dépasse largement 2 % en zone euro. Que fait normalement la BCE ?",["Elle relève ses taux directeurs","Elle baisse ses taux directeurs","Elle augmente les impôts","Elle bloque les prix"],0,"Crédit plus cher → demande calmée → prix qui ralentissent. Les impôts, c’est l’État, pas la BCE."],
+["Qui profite le plus d’une forte inflation ?",["Un ménage qui rembourse un crédit immobilier à taux fixe","Un retraité dont la pension n’est pas revalorisée","Un épargnant sur un compte à 0 %","Un salarié dont le salaire est gelé"],0,"Sa mensualité reste fixe en euros pendant que prix et salaires montent : le poids réel de sa dette fond."],
+["Pourquoi redoute-t-on la déflation ?",["Les ménages reportent leurs achats, l’activité chute","Elle fait monter les taux d’intérêt","Elle augmente le pouvoir d’achat","Elle fait baisser la valeur de l’euro"],0,"Si ce sera moins cher demain, on attend. Les entreprises vendent moins, licencient, les revenus baissent : spirale (le Japon l’a vécue)."]]},
+{t:"PIB et croissance",w:1,f:[
+"<b>PIB</b> = valeur de tout ce qui est produit sur un territoire en un an (somme des valeurs ajoutées).",
+"<b>Côté dépenses</b> : PIB = C (consommation) + I (investissement) + G (dépenses publiques) + X − M (exportations − importations).",
+"<b>Croissance</b> = variation du PIB <b>réel</b>, c’est-à-dire hors inflation.",
+"<b>PIB par habitant</b> : pour comparer le niveau de vie entre pays de tailles différentes.",
+"<b>Sources de croissance</b> : plus de travail, plus de capital (machines), et surtout le <b>progrès technique</b> (productivité).",
+"<b>Limites</b> : ignore le bénévolat, le travail domestique, la pollution, les inégalités. Une catastrophe qui oblige à reconstruire peut même l’augmenter."],
+q:[
+["Le PIB nominal augmente de 5 % et l’inflation est de 2 %. Croissance réelle ?",["≈ +3 %","+7 %","+5 %","−3 %"],0,"On retire l’inflation : 5 − 2 ≈ 3 %. C’est la hausse des quantités produites, pas des prix."],
+["Laquelle de ces activités n’est PAS comptée dans le PIB ?",["Tu repeins toi-même ta chambre","Un plombier répare une fuite chez un client","L’État paie un professeur","Une usine fabrique des voitures exportées"],0,"Le travail domestique non payé n’a pas de prix de marché : il échappe au PIB."],
+["Dans PIB = C + I + G + X − M, pourquoi soustrait-on les importations ?",["Parce qu’elles ont été produites à l’étranger","Parce qu’elles coûtent cher","Parce qu’elles sont taxées","Parce qu’elles font baisser l’emploi"],0,"C, I et G contiennent des biens importés ; on retire M pour ne garder que la production nationale."],
+["Pour comparer le niveau de vie de la France et de la Belgique, le meilleur indicateur ?",["Le PIB par habitant","Le PIB total","Le taux de croissance","La dette publique"],0,"Le PIB total dépend surtout de la taille du pays. Divisé par la population, il approche le niveau de vie moyen."],
+["Principale source de croissance à long terme ?",["Le progrès technique et la productivité","Augmenter les impôts","Imprimer de la monnaie","Augmenter les importations"],0,"Produire plus avec autant de travail et de capital : c’est ce qui enrichit durablement un pays."]]},
+{t:"Récession et cycles",w:1,f:[
+"<b>Récession</b> : baisse du PIB. Définition courante : 2 trimestres de suite de recul.",
+"<b>Dépression</b> : chute forte et longue (années 1930).",
+"<b>Cycle</b> : expansion → pic → récession → creux → reprise. L’économie ne croît pas en ligne droite.",
+"<b>Déclencheurs</b> : chocs (pétrole en 1973, Covid en 2020), crise financière (2008), hausse brutale des taux.",
+"<b>Remèdes</b> : relance budgétaire (l’État dépense plus ou baisse les impôts) et monétaire (la banque centrale baisse ses taux).",
+"<b>Stabilisateurs automatiques</b> : en récession, les allocations chômage montent et les impôts baissent tout seuls. Ça amortit le choc sans nouvelle loi.",
+"<b>Stagflation</b> : stagnation + inflation en même temps (années 1970), le cas le plus dur à soigner."],
+q:[
+["Définition courante d’une récession ?",["Deux trimestres consécutifs de baisse du PIB","Une inflation supérieure à 5 %","Un chômage supérieur à 10 %","Une baisse de la Bourse de 20 %"],0,"C’est la convention la plus répandue, même si certains organismes utilisent des critères plus larges."],
+["Pour sortir d’une récession, une banque centrale va plutôt :",["Baisser ses taux","Monter ses taux","Augmenter la TVA","Réduire les dépenses publiques"],0,"Crédit moins cher → on investit et consomme plus. TVA et dépenses relèvent de l’État."],
+["Qu’est-ce qu’un stabilisateur automatique ?",["Un mécanisme qui amortit la conjoncture sans décision nouvelle","Une loi votée en urgence","Une baisse des taux de la BCE","Un plafond sur les prix"],0,"Plus de chômeurs = plus d’allocations versées et moins d’impôts perçus : les revenus baissent moins vite."],
+["La stagflation, c’est :",["Stagnation + inflation","Croissance forte + inflation","Récession + déflation","Croissance + déflation"],0,"Dilemme : monter les taux contre l’inflation aggrave la stagnation, les baisser relance l’inflation."],
+["Quel événement a provoqué une récession mondiale par un choc d’offre ?",["Le choc pétrolier de 1973","La création de l’euro","La chute du mur de Berlin","L’arrivée d’Internet"],0,"Le prix du pétrole a quadruplé : coûts en hausse, activité en baisse, inflation."]]},
+{t:"Le chômage",w:1,f:[
+"<b>Chômeur au sens du BIT</b> : sans emploi (pas même 1 h dans la semaine), disponible sous 15 jours, et qui cherche activement.",
+"<b>Taux de chômage</b> = chômeurs ÷ population <b>active</b> (en emploi + chômeurs), pas la population totale.",
+"<b>Inactif ≠ chômeur</b> : étudiants, retraités, personnes au foyer ne sont pas comptés.",
+"<b>3 types</b> : conjoncturel (la demande baisse), structurel (compétences ou régions qui ne collent pas aux emplois), frictionnel (le temps de passer d’un job à l’autre).",
+"<b>Halo du chômage</b> : ceux qui voudraient travailler mais ne remplissent pas tous les critères (pas disponibles tout de suite, découragés).",
+"<b>Courbe de Phillips</b> : à court terme, moins de chômage va souvent avec plus d’inflation (salaires sous tension)."],
+q:[
+["Tu es étudiant à temps plein, sans job. Pour l’INSEE, tu es :",["Inactif","Chômeur","Actif occupé","Dans le halo"],0,"Tu ne cherches pas d’emploi : tu es hors de la population active."],
+["30 M de personnes en emploi, 3 M de chômeurs. Taux de chômage ?",["≈ 9,1 %","10 %","3 %","≈ 11 %"],0,"3 ÷ (30 + 3) ≈ 9,1 %. On divise par la population active, chômeurs inclus."],
+["Des usines textiles ferment et les ouvriers n’ont pas les compétences des nouveaux métiers. Chômage :",["Structurel","Frictionnel","Conjoncturel","Saisonnier"],0,"Inadéquation durable compétences / emplois : la reprise seule ne suffit pas, il faut de la formation."],
+["Selon le BIT, quelqu’un qui a travaillé 3 h dans la semaine est :",["En emploi","Chômeur","Inactif","Dans le halo"],0,"Une seule heure suffit pour être compté en emploi, une critique récurrente de l’indicateur."],
+["Que dit la courbe de Phillips ?",["À court terme, moins de chômage va souvent avec plus d’inflation","Chômage et inflation montent ensemble","Le chômage n’a aucun lien avec les prix","Plus d’impôts = moins de chômage"],0,"Quand les entreprises s’arrachent les salariés, salaires et prix montent. La relation est instable à long terme."]]},
+{t:"Taux et banques centrales",w:1,f:[
+"<b>Taux d’intérêt</b> = le prix de l’argent : ce que paie l’emprunteur, ce que touche le prêteur.",
+"<b>Banque centrale</b> : la BCE (Francfort) pour la zone euro, la Fed pour les États-Unis. Elle prête aux banques et fixe les <b>taux directeurs</b>.",
+"<b>Transmission</b> : taux directeur ↑ → les banques se financent plus cher → tes crédits aussi → on emprunte, consomme et investit moins.",
+"<b>Mandats</b> : BCE = stabilité des prix (~2 %) en priorité ; Fed = double mandat, prix ET emploi.",
+"<b>Indépendance</b> : les gouvernements ne lui donnent pas d’ordres, pour éviter de faire tourner la planche à billets avant les élections.",
+"<b>QE (assouplissement quantitatif)</b> : la banque centrale achète massivement des obligations pour faire baisser les taux longs.",
+"<b>Obligations</b> : quand les taux montent, le prix des anciennes obligations baisse (elles rapportent moins que les nouvelles)."],
+q:[
+["La BCE monte ses taux. Effet le plus probable sur un projet d’achat immobilier ?",["Mensualités plus élevées, capacité d’emprunt réduite","Plus facile à financer","Aucun effet","Le prix du bien double"],0,"Les banques répercutent la hausse sur les taux des crédits."],
+["Mission prioritaire de la BCE ?",["La stabilité des prix","Le plein emploi","Financer les États","Faire monter la Bourse"],0,"Inscrite dans les traités : inflation proche de 2 % à moyen terme. La Fed vise aussi l’emploi."],
+["Pourquoi les banques centrales sont-elles indépendantes ?",["Pour éviter que la monnaie serve des objectifs électoraux","Pour payer moins d’impôts","Parce qu’elles sont privées","Pour fixer les salaires"],0,"Un gouvernement aurait la tentation de relancer avant une élection, au prix de l’inflation ensuite."],
+["Ton obligation rapporte 2 %, les nouvelles rapportent 4 %. Le prix de la tienne :",["Baisse","Monte","Ne bouge pas","Double"],0,"Personne ne paie plein pot un titre à 2 % quand on trouve 4 % ailleurs : son prix baisse jusqu’à redevenir attractif."],
+["Le « QE », c’est :",["Des achats massifs d’obligations par la banque centrale","Une hausse des taux","Un impôt européen","Une baisse des salaires"],0,"Utilisé après 2008 et pendant le Covid, quand les taux étaient déjà à zéro."]]},
+{t:"La création monétaire",w:2,f:[
+"<b>3 fonctions de la monnaie</b> : intermédiaire des échanges, unité de compte, réserve de valeur.",
+"<b>Monnaie scripturale</b> (les soldes des comptes) = l’essentiel de la monnaie ; billets et pièces n’en sont qu’une petite part.",
+"<b>« Les crédits font les dépôts »</b> : quand ta banque t’accorde un prêt, elle crée de la monnaie en inscrivant la somme sur ton compte. Elle ne prête pas l’argent d’un autre client.",
+"<b>Remboursement</b> = destruction de monnaie.",
+"<b>Limites</b> : la demande de crédit, les règles prudentielles (fonds propres) et le coût de refinancement auprès de la banque centrale.",
+"<b>Monnaie centrale</b> : billets + réserves des banques. Seule la banque centrale la crée."],
+q:[
+["D’où vient la majorité de la monnaie en circulation ?",["Des crédits accordés par les banques commerciales","De la planche à billets de la BCE","De l’or stocké","Des impôts"],0,"Chaque crédit crée un dépôt. Les billets ne représentent qu’une petite partie de la masse monétaire."],
+["Tu rembourses entièrement ton prêt. Que devient cette monnaie ?",["Elle est détruite","Elle est donnée à l’État","Elle est prêtée à un autre client","Elle va à la BCE"],0,"Le crédit disparaît au remboursement ; seuls les intérêts restent à la banque comme revenu."],
+["Laquelle n’est PAS une fonction de la monnaie ?",["Garantir la croissance","Unité de compte","Réserve de valeur","Intermédiaire des échanges"],0,"La monnaie facilite l’activité mais ne garantit rien."],
+["Qui peut émettre des billets en euros ?",["L’Eurosystème (BCE et banques centrales nationales)","Chaque banque commerciale","Le ministère des Finances","La Commission européenne"],0,"Les banques commerciales créent de la monnaie scripturale, pas des billets."],
+["Pourquoi une banque ne crée-t-elle pas de monnaie à l’infini ?",["Demande de crédit, règles prudentielles et coût de refinancement","Elle doit détenir de l’or","La loi interdit le crédit","Elle n’a pas d’imprimante"],0,"Il faut des emprunteurs solvables, assez de fonds propres, et la banque doit se refinancer auprès de la banque centrale."]]},
+{t:"Dette publique et déficit",w:2,f:[
+"<b>Déficit</b> = un <b>flux</b> : sur une année, l’État dépense plus qu’il ne perçoit.",
+"<b>Dette</b> = un <b>stock</b> : l’accumulation des déficits passés. Image : déficit = ce que tu dépenses de trop ce mois-ci ; dette = ton découvert total.",
+"<b>En % du PIB</b> pour comparer. Règles européennes (Maastricht) : déficit ≤ 3 %, dette ≤ 60 %. La France dépasse les deux depuis des années.",
+"<b>Financement</b> : l’État émet des obligations (OAT) achetées par des investisseurs du monde entier.",
+"<b>Charge de la dette</b> = les intérêts payés chaque année ; elle grimpe quand les taux montent.",
+"<b>On ne rembourse pas comme un ménage</b> : l’État « roule » sa dette (il emprunte pour rembourser). L’enjeu : la confiance des prêteurs et le coût des intérêts.",
+"<b>Agences de notation</b> (S&amp;P, Moody’s, Fitch) : une note plus basse = des taux plus élevés."],
+q:[
+["L’État a dépensé 100 et perçu 90 cette année. Ces 10 sont :",["Le déficit","La dette","La charge de la dette","Le PIB"],0,"Le déficit est l’écart annuel ; il vient s’ajouter à la dette."],
+["Si l’État a un déficit chaque année, sa dette en euros :",["Augmente","Baisse","Reste stable","Disparaît"],0,"Chaque déficit s’ajoute au stock. En % du PIB, elle peut quand même baisser si le PIB croît plus vite."],
+["Les critères de Maastricht fixent :",["Déficit ≤ 3 % et dette ≤ 60 % du PIB","Déficit ≤ 10 % et dette ≤ 100 %","Inflation ≤ 5 %","Chômage ≤ 7 %"],0,"Fixés en 1992, ils restent la base des règles budgétaires européennes."],
+["Une agence dégrade la note de la France. Conséquence probable ?",["L’État risque d’emprunter plus cher","L’État emprunte moins cher","Les impôts baissent","L’inflation baisse"],0,"Les prêteurs exigent une prime de risque : la charge de la dette augmente."],
+["Pourquoi l’État n’a-t-il pas à rembourser toute sa dette d’un coup ?",["Il réemprunte pour rembourser les titres qui arrivent à échéance","La BCE l’annule","C’est interdit","La dette n’a pas d’intérêts"],0,"Contrairement à un ménage, l’État ne « meurt » pas : il fait rouler sa dette tant que les prêteurs lui font confiance."]]},
+{t:"La Bourse",w:2,f:[
+"<b>Action</b> = un morceau d’entreprise. Tu gagnes via les <b>dividendes</b> et la <b>plus-value</b> si le cours monte. Risque : perdre jusqu’à 100 %.",
+"<b>Obligation</b> = un prêt à une entreprise ou un État. Tu touches des intérêts (coupon) puis le remboursement. Moins risqué, moins rentable.",
+"<b>Marché primaire</b> : l’entreprise émet des titres et lève des fonds. <b>Secondaire</b> : les investisseurs s’échangent les titres (l’essentiel des volumes).",
+"<b>Indices</b> : CAC 40 (Paris), S&amp;P 500 (USA)… des paniers de grandes valeurs.",
+"<b>Rendement / risque</b> : plus de rendement espéré = plus de risque.",
+"<b>Diversifier</b> (fonds, ETF) réduit le risque propre à une seule entreprise.",
+"<b>Dérivés</b> (futures, options) : contrats sur le prix futur d’un actif, souvent avec effet de levier : gains et pertes amplifiés."],
+q:[
+["Tu achètes une action d’une entreprise du CAC 40. Tu deviens :",["Copropriétaire de l’entreprise","Prêteur de l’entreprise","Salarié","Client prioritaire"],0,"Une action = une part du capital, avec droit aux dividendes et droit de vote."],
+["Laquelle est généralement la moins risquée ?",["Une obligation d’un État solide","Une action de start-up","Un contrat future avec levier","Une crypto-monnaie"],0,"Le remboursement d’un État solide est très probable ; en échange, le rendement est plus faible."],
+["Tu achètes une action déjà cotée à un autre investisseur. L’entreprise touche-t-elle l’argent ?",["Non, c’est un échange entre investisseurs (marché secondaire)","Oui, en totalité","Oui, la moitié","Seulement les dividendes"],0,"L’entreprise ne lève des fonds qu’à l’émission (marché primaire)."],
+["Pourquoi diversifier ?",["Pour réduire le risque lié à une seule entreprise","Pour garantir un gain","Pour payer moins d’impôts","Pour augmenter le levier"],0,"Une faillite isolée pèse peu sur des centaines de titres. Le risque de marché global, lui, reste."],
+["Avec un levier x10, l’actif baisse de 5 %. Ta mise :",["Perd 50 %","Perd 0,5 %","Perd 5 %","Gagne 50 %"],0,"Le levier multiplie tout, dans les deux sens : d’où l’importance de la gestion du risque."]]},
+{t:"Les crises financières",w:2,f:[
+"<b>Bulle</b> : les prix montent bien au-delà de la valeur réelle, portés par l’espoir de revendre plus cher. Elle finit par éclater (internet en 2000, immobilier en 2007).",
+"<b>1929</b> : krach de Wall Street → faillites bancaires → Grande Dépression des années 1930.",
+"<b>2008 (subprimes)</b> : prêts immobiliers à des ménages fragiles aux USA, revendus en produits complexes (titrisation). Les prix chutent, les défauts explosent, Lehman Brothers fait faillite : crise mondiale.",
+"<b>Panique bancaire</b> : tout le monde retire son argent en même temps ; aucune banque n’a tout en caisse.",
+"<b>Risque systémique</b> : la chute d’une banque entraîne les autres. D’où le « too big to fail » et les sauvetages publics.",
+"<b>2010-2012</b> : crise des dettes souveraines en zone euro (Grèce, Irlande, Portugal…).",
+"<b>Protection</b> : dans l’UE, tes dépôts sont garantis jusqu’à 100 000 € par banque."],
+q:[
+["Qu’est-ce qui a déclenché la crise de 2008 ?",["Des prêts immobiliers risqués aux USA, disséminés dans tout le système","Une guerre","La création de l’euro","Une hausse de la TVA"],0,"La titrisation a diffusé le risque des subprimes dans les banques du monde entier."],
+["Ta banque fait faillite, tu avais 30 000 € sur ton compte. Dans l’UE :",["Tu récupères tout grâce à la garantie des dépôts","Tu perds tout","Tu récupères 50 %","Tu es remboursé en actions"],0,"Garantie jusqu’à 100 000 € par déposant et par banque."],
+["Une panique bancaire est dangereuse car :",["Les banques ne gardent qu’une partie des dépôts en liquide","Les banques gardent tout en coffre","Les clients sont riches","La BCE interdit les retraits"],0,"L’argent déposé a servi à financer des crédits : impossible de rendre tout le monde en même temps."],
+["« Too big to fail » signifie :",["Une banque si importante que sa faillite menacerait le système, donc on la sauve","Une entreprise trop grosse pour être rentable","Une banque interdite","Une bulle immobilière"],0,"Effet pervers : ça peut pousser à prendre trop de risques (aléa moral)."],
+["Une bulle spéculative, c’est :",["Des prix déconnectés de la valeur réelle, portés par l’espoir de revendre plus cher","Des prix qui reflètent fidèlement la valeur","Une baisse des prix","Une inflation faible"],0,"On achète parce que ça monte, et ça monte parce qu’on achète, jusqu’au retournement."]]},
+{t:"Immobilier et crédit",w:2,f:[
+"<b>Taux fixe</b> : mensualité identique jusqu’au bout (la norme en France). <b>Variable</b> : suit les taux du marché.",
+"<b>TAEG</b> : le vrai coût du crédit (intérêts + assurance + frais). C’est lui qu’il faut comparer.",
+"<b>Règle française (HCSF)</b> : mensualités ≤ 35 % des revenus, assurance comprise ; durée max 25 ans (27 dans certains cas pour le neuf).",
+"<b>Taux ↑ → capacité d’emprunt ↓</b> → moins d’acheteurs solvables → pression à la baisse sur les prix.",
+"<b>Apport</b> : réduit le montant emprunté et rassure la banque (souvent au moins les frais de notaire).",
+"<b>Rendement locatif brut</b> = loyers annuels ÷ prix d’achat."],
+q:[
+["Pour comparer deux offres de prêt, tu regardes :",["Le TAEG","Le taux nominal seul","La durée seule","Le logo de la banque"],0,"Le TAEG intègre assurance et frais : c’est le coût réel."],
+["Tu gagnes 2 500 € net/mois. Mensualité max avec la règle des 35 % ?",["875 €","625 €","1 000 €","1 250 €"],0,"2 500 × 0,35 = 875 €, assurance comprise."],
+["Les taux passent de 1 % à 4 %. Effet sur le marché immobilier ?",["Capacité d’emprunt en baisse, ventes qui ralentissent","Les acheteurs empruntent plus","Rien","Les loyers baissent forcément"],0,"C’est ce qui s’est passé en 2022-2023 : moins de transactions, prix sous pression."],
+["Avec un crédit à taux fixe, une forte inflation :",["Allège le poids réel de ta dette","Augmente ta mensualité","N’a aucun effet","Annule ton crédit"],0,"Rappel du jour 1 : ta mensualité ne bouge pas, ton salaire et les prix montent."],
+["Appartement à 200 000 €, loué 800 €/mois. Rendement brut ?",["4,8 %","4 %","8 %","0,4 %"],0,"800 × 12 = 9 600 ; 9 600 ÷ 200 000 = 4,8 % (avant charges et impôts)."]]},
+{t:"Impôts et redistribution",w:3,f:[
+"<b>Prélèvements obligatoires</b> = impôts + cotisations sociales. La France fait partie des pays où ils pèsent le plus lourd dans le PIB.",
+"<b>Impôt progressif</b> (impôt sur le revenu) : le taux monte par <b>tranches</b>. Seule la part du revenu dans la tranche supérieure est taxée plus fort.",
+"<b>Taux marginal ≠ taux moyen</b> : passer dans une tranche ne fait jamais baisser ton revenu après impôt.",
+"<b>Proportionnel</b> : même taux pour tous (la CSG).",
+"<b>TVA</b> : impôt indirect sur la consommation, la plus grosse recette de l’État. Elle pèse plus lourd, en % du revenu, pour les ménages modestes qui consomment tout ce qu’ils gagnent.",
+"<b>Redistribution</b> verticale (des plus aisés vers les plus modestes) et horizontale (des bien-portants vers les malades, des ménages sans enfants vers les familles)."],
+q:[
+["Tu gagnes 100 € de plus et passes dans la tranche supérieure. Ton revenu après impôt :",["Augmente quand même","Baisse","Reste identique","Est divisé par deux"],0,"Seuls les euros au-dessus du seuil sont taxés au taux supérieur. Idée reçue très répandue !"],
+["Quel impôt rapporte le plus à l’État français ?",["La TVA","L’impôt sur le revenu","L’impôt sur la fortune immobilière","Les droits de douane"],0,"La TVA représente à elle seule environ la moitié des recettes fiscales nettes de l’État."],
+["Pourquoi dit-on la TVA « régressive » ?",["Elle pèse plus, en % du revenu, sur les ménages modestes","Son taux baisse chaque année","Elle ne touche que les riches","Elle est remboursée"],0,"Un ménage modeste dépense tout son revenu, un ménage aisé en épargne une partie."],
+["La CSG, au même taux quel que soit le revenu, est un impôt :",["Proportionnel","Progressif","Régressif","Forfaitaire"],0,"Même pourcentage pour tous, donc un montant qui grandit avec le revenu."],
+["Les allocations familiales versées à toutes les familles relèvent surtout de la redistribution :",["Horizontale","Verticale","Monétaire","Inversée"],0,"Elles vont des ménages sans enfants vers les familles, quel que soit le revenu."]]},
+{t:"Retraites : répartition ou capitalisation",w:3,f:[
+"<b>Répartition</b> : les cotisations des actifs d’aujourd’hui paient directement les pensions des retraités d’aujourd’hui. Rien n’est mis de côté : solidarité entre générations.",
+"<b>Capitalisation</b> : chacun épargne pour lui-même, l’argent est placé (actions, obligations), puis reversé à la retraite.",
+"<b>La France</b> : surtout de la répartition (régime de base + complémentaire Agirc-Arrco). La capitalisation existe en complément (PER, épargne d’entreprise).",
+"<b>Risque de la répartition</b> : la démographie. Environ 4 cotisants par retraité dans les années 1960, moins de 2 aujourd’hui.",
+"<b>Risque de la capitalisation</b> : les marchés (un krach juste avant ta retraite) et l’inflation.",
+"<b>3 leviers</b> pour équilibrer la répartition : travailler plus longtemps (âge, durée de cotisation), cotiser plus, ou baisser les pensions. Chaque réforme mixe ces leviers, d’où les débats.",
+"<b>Ailleurs</b> : Pays-Bas, Suisse ou États-Unis font une place bien plus grande à la capitalisation."],
+q:[
+["En répartition, ta pension future sera payée par :",["Les cotisations des actifs à ce moment-là","Ton épargne placée","La BCE","Les dividendes de l’État"],0,"C’est un transfert immédiat entre générations, pas une cagnotte personnelle."],
+["Principal risque d’un système par répartition ?",["Le vieillissement : moins de cotisants par retraité","Un krach boursier","La hausse des taux","La faillite d’une banque"],0,"Moins d’actifs pour financer plus de retraités, qui vivent plus longtemps."],
+["Principal risque de la capitalisation ?",["Les marchés financiers et l’inflation","La démographie","Le chômage des jeunes uniquement","Aucun"],0,"Un krach de −30 % juste avant le départ ampute le capital. Les gestions « pilotées » réduisent le risque en approchant de la retraite."],
+["Lequel n’est PAS un levier pour équilibrer la répartition ?",["Augmenter les taux directeurs","Reculer l’âge de départ","Augmenter les cotisations","Baisser les pensions"],0,"Les taux directeurs relèvent de la BCE et de la politique monétaire."],
+["Le PER (Plan d’épargne retraite) relève de :",["La capitalisation","La répartition","L’assurance chômage","La Sécurité sociale"],0,"Tu épargnes sur ton compte, l’argent est placé, et tu le récupères à la retraite."]]},
+{t:"Sécu et assurance chômage",w:3,f:[
+"<b>Sécurité sociale</b> : créée en 1945. Branches : maladie, vieillesse (retraites), famille, accidents du travail, autonomie (ajoutée en 2020).",
+"<b>Financement</b> : cotisations sur les salaires + CSG + impôts affectés.",
+"<b>Logique d’assurance</b> (modèle Bismarck) : tu cotises et ouvres des droits liés à ton salaire. Ex. : chômage, retraite.",
+"<b>Logique d’assistance</b> (modèle Beveridge) : aide universelle sous conditions de ressources, financée par l’impôt. Ex. : RSA.",
+"<b>Assurance chômage</b> : règles fixées par les partenaires sociaux (Unédic) et l’État ; allocations versées par France Travail (ex-Pôle emploi).",
+"<b>Le système français</b> mélange les deux logiques."],
+q:[
+["Le RSA relève de la logique :",["D’assistance","D’assurance","De capitalisation","Bancaire"],0,"Versé sous condition de ressources, sans avoir cotisé, financé par l’impôt."],
+["L’allocation chômage (ARE) dépend surtout :",["De tes anciens salaires et de ta durée de travail","De ton patrimoine","De ton âge uniquement","Du nombre d’enfants"],0,"Logique d’assurance : on a cotisé, on reçoit en proportion."],
+["En quelle année la Sécurité sociale a-t-elle été créée ?",["1945","1789","1968","1981"],0,"Au sortir de la guerre, inspirée du programme du Conseil national de la Résistance."],
+["Qui verse les allocations chômage aujourd’hui ?",["France Travail","La CAF","La BCE","Les mairies"],0,"Pôle emploi est devenu France Travail en 2024."],
+["Quelle branche a été ajoutée récemment à la Sécu ?",["L’autonomie","Le chômage","Le logement","L’éducation"],0,"Créée en 2020 pour la perte d’autonomie (grand âge, handicap)."]]},
+{t:"Services publics et marché",w:3,f:[
+"<b>Bien public</b> : non rival (ma consommation ne réduit pas la tienne) et non excluable (impossible d’empêcher quelqu’un d’en profiter). Ex. : éclairage public, défense, phare.",
+"<b>Passager clandestin</b> : si on peut en profiter sans payer, personne ne paie. Le marché ne le produit pas, l’État le finance par l’impôt.",
+"<b>Externalité</b> : effet sur les autres qui n’est pas payé. Négative : pollution. Positive : éducation, vaccination.",
+"<b>Monopole naturel</b> : une seule infrastructure est plus efficace (réseau ferré, lignes électriques). Souvent public ou très réglementé.",
+"<b>Défaillances de marché</b> = biens publics + externalités + monopoles + manque d’information. Ce sont les arguments pour l’intervention de l’État.",
+"<b>Gestion</b> : en direct (régie) ou confiée à une entreprise privée (délégation de service public : eau, transports…)."],
+q:[
+["Lequel est un bien public pur ?",["La défense nationale","Une baguette","Un abonnement de streaming","Une place de concert"],0,"Tout le monde est protégé, qu’il paie ou non, et ta protection ne réduit pas celle du voisin."],
+["Le problème du passager clandestin, c’est :",["Profiter d’un bien sans contribuer, ce qui empêche le marché de le financer","Frauder dans le bus","Voyager sans passeport","Un monopole"],0,"Si chacun attend que les autres paient, le bien n’est jamais produit par le marché."],
+["Une usine pollue une rivière sans payer les dégâts. C’est :",["Une externalité négative","Une externalité positive","Un bien public","Une subvention"],0,"Le coût est supporté par d’autres (pêcheurs, riverains) et n’apparaît pas dans le prix."],
+["Pourquoi le réseau ferré est-il un monopole naturel ?",["Construire plusieurs réseaux parallèles serait absurde et ruineux","C’est interdit de construire des voies","Les trains sont publics par nature","La SNCF l’a décidé"],0,"Coûts fixes énormes : une seule infrastructure revient moins cher. La concurrence peut se faire sur les trains, pas sur les rails."],
+["La vaccination crée une externalité positive car :",["Elle protège aussi les autres en limitant la circulation du virus","Elle coûte cher","Elle est obligatoire","Elle enrichit les labos"],0,"Le bénéfice dépasse la personne vaccinée : argument pour la financer ou l’encourager."]]},
+{t:"Le budget de l’État",w:3,f:[
+"<b>Loi de finances</b> : le budget de l’État, préparé par le gouvernement et voté chaque automne par le Parlement pour l’année suivante.",
+"<b>À distinguer</b> : la Sécu a sa propre loi (LFSS). Dépenses publiques totales = État + Sécu + collectivités locales.",
+"<b>La dépense publique</b> française dépasse la moitié du PIB, parmi les plus élevées d’Europe.",
+"<b>Recettes de l’État</b> : TVA en tête, puis impôt sur le revenu et impôt sur les sociétés.",
+"<b>Grosses dépenses</b> : enseignement, défense, charge de la dette (intérêts)…",
+"<b>Contrôle</b> : la Cour des comptes vérifie l’usage de l’argent public ; le Haut Conseil des finances publiques juge le réalisme des prévisions.",
+"<b>49.3</b> : article de la Constitution qui permet au gouvernement de faire adopter un texte (souvent le budget) sans vote, sauf si une motion de censure passe."],
+q:[
+["Qui vote le budget de l’État ?",["Le Parlement","Le Président seul","La Cour des comptes","La BCE"],0,"Assemblée nationale et Sénat, sur proposition du gouvernement."],
+["Les dépenses publiques totales incluent :",["L’État, la Sécurité sociale et les collectivités locales","Seulement l’État","Seulement les collectivités","Les entreprises privées"],0,"Le budget de l’État n’en est qu’une partie : la Sécu pèse encore plus lourd."],
+["Rôle de la Cour des comptes ?",["Contrôler la bonne utilisation de l’argent public","Voter les lois","Fixer les taux","Lever l’impôt"],0,"Elle publie des rapports, mais ne décide pas des dépenses."],
+["Que permet l’article 49.3 ?",["Adopter un texte sans vote, sauf si une motion de censure est votée","Dissoudre l’Assemblée","Augmenter la TVA","Nommer le gouverneur de la Banque de France"],0,"La dissolution, c’est l’article 12."],
+["Si les taux d’intérêt montent, quelle dépense augmente mécaniquement ?",["La charge de la dette","L’éducation","La défense","La culture"],0,"Chaque nouvel emprunt de l’État coûte plus cher en intérêts."]]},
+{t:"Économie de marché ou planification",w:4,f:[
+"<b>Offre et demande</b> : demande ↑ (offre stable) → prix ↑ ; offre ↑ → prix ↓. Le prix s’ajuste jusqu’à l’équilibre.",
+"<b>Le prix est un signal</b> : un prix élevé dit aux producteurs « produisez plus » et aux consommateurs « économisez ».",
+"<b>Main invisible</b> (Adam Smith, 1776) : chacun poursuit son intérêt, et le marché coordonne le tout sans chef.",
+"<b>Planification centralisée</b> (URSS) : l’État décide quoi produire et à quel prix. Sans signaux de prix : pénuries et gaspillages.",
+"<b>Prix plafond</b> (sous l’équilibre) → pénurie. <b>Prix plancher</b> (au-dessus) → surplus.",
+"<b>Économie mixte</b> : la réalité des pays occidentaux. Marché + État qui régule, redistribue et corrige les défaillances. Le débat porte sur le dosage.",
+"<b>Concurrence</b> : l’Autorité de la concurrence sanctionne cartels et abus de position dominante."],
+q:[
+["Une mauvaise récolte réduit l’offre de café, la demande reste stable. Le prix :",["Monte","Baisse","Ne bouge pas","Devient nul"],0,"Moins de café pour autant d’acheteurs : le prix grimpe jusqu’à rééquilibrer."],
+["L’État fixe un loyer maximum bien en dessous du prix du marché. Risque selon l’analyse classique ?",["Une pénurie de logements à louer","Un surplus de logements","Une baisse de la demande","Aucun"],0,"C’est le cas d’école du prix plafond. Les défenseurs de l’encadrement répondent qu’un plafond modéré protège les locataires sans forcément réduire l’offre : le débat reste ouvert."],
+["La « main invisible » est une idée de :",["Adam Smith","Karl Marx","Keynes","Piketty"],0,"Dans La Richesse des nations (1776)."],
+["Problème majeur de la planification centralisée ?",["L’absence de signaux de prix pour savoir quoi produire","Trop de concurrence","Trop de publicité","Des impôts trop bas"],0,"Sans prix libres, le planificateur ignore ce qui manque ou ce qui est en trop."],
+["La France est plutôt :",["Une économie mixte","Une économie planifiée","Une économie de marché pure","Une économie de troc"],0,"Marché pour l’essentiel de la production, mais un État très présent (dépense publique, régulation, protection sociale)."]]},
+{t:"Mondialisation et commerce",w:4,f:[
+"<b>Avantage comparatif</b> (Ricardo) : même si tu es meilleur en tout, tu gagnes à te spécialiser là où ton avantage est le plus grand et à échanger le reste.",
+"<b>Gains</b> : prix plus bas, plus de choix, économies d’échelle, diffusion des technologies.",
+"<b>Perdants</b> : secteurs et régions exposés à la concurrence (délocalisations), d’où le besoin d’accompagnement.",
+"<b>Chaînes de valeur mondiales</b> : un smartphone est conçu, fabriqué et assemblé dans une dizaine de pays.",
+"<b>Protectionnisme</b> : droits de douane, quotas, normes. Le droit de douane est payé par l’importateur et souvent répercuté sur le consommateur.",
+"<b>OMC</b> : fixe les règles du commerce mondial et arbitre les litiges.",
+"<b>Balance commerciale</b> = exportations − importations de biens. Déficitaire si on importe plus qu’on exporte."],
+q:[
+["Un pays est meilleur que son voisin pour tout produire. A-t-il intérêt à échanger ?",["Oui, en se spécialisant là où son avantage relatif est le plus fort","Non, jamais","Seulement s’il est plus petit","Seulement contre de l’or"],0,"C’est le cœur de la théorie de Ricardo : les deux pays y gagnent."],
+["Les USA taxent à 25 % l’acier importé. Qui paie la taxe en premier ?",["L’entreprise importatrice américaine","Le pays exportateur","L’OMC","Personne"],0,"Elle la répercute souvent, en partie, sur ses clients."],
+["La balance commerciale est déficitaire quand :",["Les importations dépassent les exportations","Les exportations dépassent les importations","Le budget est déficitaire","L’inflation monte"],0,"Ne pas confondre avec le déficit public."],
+["Rôle de l’OMC ?",["Encadrer le commerce mondial et arbitrer les litiges","Fixer les taux","Gérer l’euro","Prêter aux États en crise"],0,"Prêter aux États en crise, c’est plutôt le FMI."],
+["Qui sont les perdants typiques de l’ouverture commerciale ?",["Les salariés des secteurs exposés à la concurrence étrangère","Les consommateurs","Les exportateurs","Personne"],0,"Les gains sont diffus (prix bas pour tous), les pertes concentrées (une usine, une région)."]]},
+{t:"L’euro et l’Union européenne",w:4,f:[
+"<b>Euro</b> : monnaie électronique en 1999, billets et pièces en 2002. Partagé par une vingtaine de pays de l’UE.",
+"<b>Hors euro</b> dans l’UE : Danemark, Suède, Pologne, Hongrie, Tchéquie…",
+"<b>Une monnaie, une politique monétaire</b> (BCE) mais des budgets nationaux : les mêmes taux pour l’Allemagne et la Grèce, même si leurs situations diffèrent.",
+"<b>Plus de dévaluation possible</b> : un pays en difficulté ne peut plus baisser sa monnaie pour regagner en compétitivité ; il doit ajuster prix et salaires.",
+"<b>Avantages</b> : plus de frais de change, prix comparables, taux plus bas pour les pays autrefois fragiles, poids monétaire international.",
+"<b>Marché unique</b> : 4 libertés de circulation : biens, services, capitaux, personnes.",
+"<b>Règles budgétaires</b> : pacte de stabilité (déficit 3 %, dette 60 %), assoupli et réformé à plusieurs reprises."],
+q:[
+["En quelle année les billets en euros sont-ils arrivés ?",["2002","1992","1999","2008"],0,"1999 : l’euro existe sur les comptes ; 2002 : billets et pièces."],
+["Qui décide de la politique monétaire de la zone euro ?",["La BCE","Chaque gouvernement","La Commission européenne","Le Parlement européen"],0,"Avec les gouverneurs des banques centrales nationales."],
+["Pourquoi un pays de la zone euro ne peut-il plus dévaluer ?",["Il n’a plus sa propre monnaie","C’est interdit par l’ONU","La BCE dévalue à sa place","Il n’en a jamais eu besoin"],0,"Il doit regagner en compétitivité par les prix, les salaires ou la productivité."],
+["Lequel de ces pays de l’UE n’utilise PAS l’euro ?",["La Suède","L’Espagne","Le Portugal","L’Irlande"],0,"La Suède a refusé l’euro par référendum en 2003."],
+["Laquelle n’est PAS une des 4 libertés du marché unique ?",["L’obligation d’utiliser l’euro","La libre circulation des biens","Celle des capitaux","Celle des personnes"],0,"Le marché unique concerne tous les pays de l’UE, euro ou pas."]]},
+{t:"Les inégalités",w:4,f:[
+"<b>Revenu</b> (flux : salaire, loyers, dividendes) ≠ <b>patrimoine</b> (stock : immobilier, épargne). Le patrimoine est bien plus concentré que le revenu.",
+"<b>Médiane</b> : la moitié gagne moins, la moitié plus. <b>Moyenne</b> : tirée vers le haut par les très hauts revenus. En général médiane &lt; moyenne.",
+"<b>Coefficient de Gini</b> : 0 = égalité parfaite, 1 = une seule personne a tout.",
+"<b>Rapport D9/D1</b> : compare le seuil des 10 % les plus aisés à celui des 10 % les plus modestes.",
+"<b>Avant / après redistribution</b> : impôts et prestations réduisent nettement les écarts de revenus en France.",
+"<b>Débat</b> : Piketty soutient que si le rendement du capital (r) dépasse la croissance (g), le patrimoine se concentre ; d’autres économistes contestent cette mécanique ou insistent sur la mobilité sociale et l’innovation."],
+q:[
+["9 personnes gagnent 1 500 €, 1 personne gagne 100 000 €. Quel indicateur décrit le mieux la situation typique ?",["La médiane","La moyenne","Le maximum","La somme"],0,"Moyenne = 11 350 € (trompeur) ; médiane = 1 500 €."],
+["Un coefficient de Gini de 0 signifie :",["Égalité parfaite","Inégalité maximale","Pas de données","Pauvreté totale"],0,"Plus on s’approche de 1, plus c’est inégal."],
+["Qu’est-ce qui est le plus inégalement réparti en France ?",["Le patrimoine","Les revenus","Les deux à égalité","Les allocations"],0,"L’héritage et l’accumulation concentrent le patrimoine bien plus que les salaires."],
+["L’écart entre inégalités avant et après redistribution mesure :",["L’effet des impôts et des prestations","L’inflation","La croissance","Le chômage"],0,"C’est l’impact du système socio-fiscal."],
+["La formule « r > g » de Piketty compare :",["Le rendement du capital et la croissance économique","Le revenu et le gouvernement","La retraite et les gains","Le risque et la garantie"],0,"Si le capital rapporte plus vite que l’économie ne croît, ceux qui en possèdent s’enrichissent plus vite que les autres."]]},
+{t:"Écologie et économie",w:4,f:[
+"<b>Le CO₂ est une externalité négative</b> : le pollueur ne paie pas le coût qu’il impose aux autres, donc le marché seul en produit trop.",
+"<b>Taxe carbone</b> (dite pigouvienne) : on fait payer la pollution pour l’intégrer au prix. Socialement sensible : le mouvement des gilets jaunes est parti en 2018 d’une hausse des taxes sur les carburants.",
+"<b>Marché de quotas</b> (système européen ETS) : on plafonne les émissions totales et les entreprises s’échangent des droits à polluer.",
+"<b>Normes</b> : interdire ou imposer (normes d’émissions des voitures, isolation des logements).",
+"<b>Tragédie des communs</b> : une ressource partagée (océans, atmosphère) est surexploitée si chacun ne pense qu’à son intérêt.",
+"<b>Effet rebond</b> : un moteur plus économe peut pousser à rouler plus, ce qui annule une partie du gain.",
+"<b>Débat</b> : croissance verte (découpler PIB et émissions grâce à la technologie) contre décroissance (produire moins dans les pays riches)."],
+q:[
+["Pourquoi le marché seul produit-il trop de pollution ?",["Le coût de la pollution n’est pas inclus dans les prix","Les entreprises aiment polluer","Les consommateurs l’exigent","À cause de l’inflation"],0,"Sans prix sur le CO₂, polluer ne coûte rien à celui qui pollue."],
+["Le marché européen de quotas carbone fonctionne en :",["Plafonnant les émissions totales et en permettant d’échanger des droits","Interdisant toute émission","Subventionnant le pétrole","Taxant les salaires"],0,"Ceux qui réduisent facilement revendent leurs quotas à ceux pour qui c’est plus coûteux."],
+["La tragédie des communs, c’est :",["La surexploitation d’une ressource partagée","Une pièce de théâtre antique","La faillite d’une commune","Un impôt local"],0,"Ex. : la surpêche, chaque bateau a intérêt à pêcher plus, tous y perdent."],
+["Ta nouvelle voiture consomme 2 fois moins et tu roules 2 fois plus. C’est :",["L’effet rebond","Un bien public","Une externalité positive","La croissance verte"],0,"Le gain d’efficacité est mangé par la hausse de l’usage."],
+["Pourquoi une taxe carbone peut-elle être contestée socialement ?",["Elle pèse plus sur les ménages modestes et dépendants de la voiture","Elle ne rapporte rien","Elle est illégale","Elle fait baisser les prix"],0,"D’où les propositions de reverser une partie des recettes aux ménages."]]}
+];
+const STOPS=[[59,79,216],[79,193,198],[247,228,99],[232,69,44]];
+const col=i=>{const x=i/(L.length-1)*3,k=Math.min(2,Math.floor(x)),f=x-k,a=STOPS[k],b=STOPS[k+1];return`rgb(${a.map((v,j)=>Math.round(v+(b[j]-v)*f)).join(',')})`};
+const KEY='eco10-v1';
+let S={done:{},wrong:{},rev:{},days:[]};
+try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&typeof x==='object')S=Object.assign(S,x)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>fmt(new Date());
+const streak=()=>{const set=new Set(S.days);const d=new Date();if(!set.has(fmt(d)))d.setDate(d.getDate()-1);let n=0;while(set.has(fmt(d))){n++;d.setDate(d.getDate()-1)}return n};
+const isDone=i=>S.done[i]!==undefined;
+const next=()=>L.findIndex((l,i)=>!isDone(i));
+const weekDone=w=>L.every((l,i)=>l.w!==w||isDone(i));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const app=document.getElementById('app');
+let Q=null,armed=false;
+const show=h=>{app.innerHTML='<div class="view">'+h+'</div>';window.scrollTo(0,0)};
+
+function home(){
+  armed=false;
+  const n=next(),dn=Object.keys(S.done).length,st=streak(),doneToday=S.days.includes(today());
+  const strip=L.map((l,i)=>`<i class="${i===n?'cur':''}" style="${isDone(i)?'background:'+col(i):''}" title="Jour ${i+1}"></i>`).join('');
+  let card;
+  if(n>=0){
+    const l=L[n];
+    card=`<section class="today"><div class="kick">${doneToday?'Leçon du jour faite ✓ · la suivante t’attend':'Aujourd’hui'} · Jour ${n+1} · Semaine ${l.w}</div>
+    <h2>${l.t}</h2><p class="mut">Fiche express + 5 questions · environ 8 min</p>
+    <div class="acts"><button class="btn" data-a="lesson" data-v="${n}">${doneToday?'Continuer quand même':'Commencer'}</button>${doneToday?'<span class="mut" style="align-self:center">ou reviens demain</span>':''}</div></section>`;
+  }else{
+    card=`<section class="today"><div class="kick">Programme terminé</div><h2>Les 20 leçons sont faites</h2><p class="mut">Garde le rythme avec les révisions : elles reprennent en priorité tes erreurs.</p>
+    <div class="acts">${[1,2,3,4].map(w=>`<button class="btn${w>1?' ghost':''}" data-a="rev" data-v="${w}">Révision S${w}</button>`).join('')}</div></section>`;
+  }
+  const weeks=[1,2,3,4].map(w=>{
+    const rows=L.map((l,i)=>l.w!==w?'':`<button class="row" data-a="lesson" data-v="${i}"><span class="n" style="${isDone(i)?'background:'+col(i)+';color:#0b1433':''}">${i+1}</span><span>${l.t}</span><span class="s">${isDone(i)?S.done[i]+'/5':''}</span></button>`).join('');
+    const ok=weekDone(w);
+    return `<div class="week"><h3>Semaine ${w} · ${WEEKS[w-1]}</h3>${rows}<button class="row rev" data-a="rev" data-v="${w}" ${ok?'':'disabled'}><span class="n">↻</span><span>Révision de la semaine</span><span class="s">${S.rev[w]!==undefined?S.rev[w]+'/10':ok?'10 questions':'après les 5 leçons'}</span></button></div>`;
+  }).join('');
+  show(`<div class="top"><div><h1>Éco en 10 min</h1><p class="mut">20 leçons pour comprendre l’économie qui t’entoure</p></div>
+  <div class="stat"><div><b>${dn}/20</b><span>leçons</span></div><div><b>${st}</b><span>jour${st>1?'s':''} d’affilée</span></div></div></div>
+  <div class="strip">${strip}</div><div class="legend"><span>Bases macro</span><span>Système global</span></div>
+  ${card}${weeks}
+  <div class="foot"><span>Progression enregistrée sur cet appareil.</span><button class="reset" data-a="reset">Remettre à zéro</button></div>`);
+}
+
+function lesson(i){
+  const l=L[i];
+  show(`<button class="back" data-a="home">← Accueil</button>
+  <div class="kick" style="margin-top:12px">Jour ${i+1} · Semaine ${l.w} · ${WEEKS[l.w-1]}</div><h2>${l.t}</h2>
+  <ul class="fiche">${l.f.map(x=>`<li>${x}</li>`).join('')}</ul>
+  <button class="btn" data-a="quiz" data-v="${i}">Passer au quiz · 5 questions</button>`);
+}
+
+function startQuiz(items,title,kind,id){Q={items,title,kind,id,i:0,ok:0,res:[],order:null};renderQ()}
+
+function renderQ(){
+  const it=Q.items[Q.i],q=L[it.li].q[it.qi];
+  Q.order=shuffle(q[1].map((_,k)=>k));
+  const dots=Q.items.map((_,k)=>`<i class="${k<Q.i?(Q.res[k]?'ok':'ko'):k===Q.i?'now':''}"></i>`).join('');
+  show(`<button class="back" data-a="home">← Quitter</button>
+  <div class="dots">${dots}</div>
+  <div class="kick">${Q.title} · Question ${Q.i+1}/${Q.items.length}${Q.kind==='rev'?' · Jour '+(it.li+1):''}</div>
+  <div class="q">${q[0]}</div>
+  <div id="opts">${Q.order.map((o,k)=>`<button class="opt" data-a="opt" data-v="${k}">${q[1][o]}</button>`).join('')}</div>
+  <div id="after"></div>`);
+}
+
+function answer(k){
+  const it=Q.items[Q.i],q=L[it.li].q[it.qi],good=Q.order[k]===q[2];
+  const btns=[...document.querySelectorAll('.opt')];
+  btns.forEach((b,j)=>{b.disabled=true;if(Q.order[j]===q[2])b.classList.add('ok')});
+  if(!good)btns[k].classList.add('ko');
+  Q.res.push(good);if(good)Q.ok++;
+  const last=Q.i===Q.items.length-1;
+  document.getElementById('after').innerHTML=`<div class="exp"><b>${good?['Exact !','Bien vu.','C’est ça.','Parfait.'][Q.i%4]:'Pas tout à fait.'}</b>${q[3]}</div>
+  <button class="btn" data-a="next" id="nx">${last?'Voir mon score':'Question suivante'}</button>`;
+  document.getElementById('nx').focus({preventScroll:true});
+  document.getElementById('after').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function finish(){
+  const n=Q.items.length,ok=Q.ok;
+  if(Q.kind==='lesson'){
+    S.done[Q.id]=ok;
+    S.wrong[Q.id]=Q.items.map((it,k)=>Q.res[k]?null:it.qi).filter(x=>x!==null);
+    if(!S.days.includes(today()))S.days.push(today());
+  }else{
+    S.rev[Q.id]=ok;
+    Q.items.forEach((it,k)=>{if(Q.res[k]&&S.wrong[it.li])S.wrong[it.li]=S.wrong[it.li].filter(x=>x!==it.qi)});
+  }
+  save();
+  const r=ok/n,msg=r===1?'Sans faute. Rien à redire.':r>=.8?'Très solide.':r>=.6?'Bonne base, quelques points à revoir.':'À retravailler : relis la fiche et retente.';
+  const miss=Q.items.map((it,k)=>{if(Q.res[k])return'';const q=L[it.li].q[it.qi];return`<li>${q[0]}<em>→ ${q[1][q[2]]}</em></li>`}).join('');
+  const again=Q.kind==='lesson'?`<button class="btn ghost" data-a="lesson" data-v="${Q.id}">Relire la fiche</button>`:`<button class="btn ghost" data-a="rev" data-v="${Q.id}">Nouvelle révision</button>`;
+  show(`<div class="kick">${Q.title}</div><div class="big">${ok}/${n}</div><h2>${msg}</h2>
+  ${miss?`<h3 style="margin-top:26px">À retenir</h3><ul class="miss">${miss}</ul>`:''}
+  <div class="acts"><button class="btn" data-a="home">Retour à l’accueil</button>${again}</div>`);
+}
+
+function revision(w){
+  const pool=[],weak=[];
+  L.forEach((l,li)=>{if(l.w!==w)return;l.q.forEach((_,qi)=>{const it={li,qi};((S.wrong[li]||[]).includes(qi)?weak:pool).push(it)})});
+  const items=shuffle(shuffle(weak).concat(shuffle(pool)).slice(0,10));
+  startQuiz(items,'Révision semaine '+w,'rev',w);
+}
+
+app.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
+  const a=b.dataset.a,v=+b.dataset.v;
+  if(a==='home')home();
+  else if(a==='lesson')lesson(v);
+  else if(a==='quiz')startQuiz(L[v].q.map((_,qi)=>({li:v,qi})),'Jour '+(v+1)+' · '+L[v].t,'lesson',v);
+  else if(a==='rev')revision(v);
+  else if(a==='opt')answer(v);
+  else if(a==='next'){if(Q.i<Q.items.length-1){Q.i++;renderQ()}else finish()}
+  else if(a==='reset'){
+    if(!armed){armed=true;b.textContent='Confirmer : tout effacer ?';b.classList.add('warn');return}
+    S={done:{},wrong:{},rev:{},days:[]};save();home();
+  }
+});
+
+home();
+}
+</script>
+</body>
+</html>
